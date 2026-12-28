@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+
+{% block content %}
+  <section class="error-page">
+    <p class="section-kicker">Error {{ error_status }}</p>
+    <h1>{{ page_title }}</h1>
+    <p>{{ message }}</p>
+    <a class="button button-primary" href="/">Go to the overview</a>
+  </section>
+{% endblock %}

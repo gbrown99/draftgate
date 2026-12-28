@@ -1,0 +1,30 @@
+<article class="conversation-turn">
+  <section class="conversation-message user-message">
+    <div class="message-heading">
+      <strong>You</strong>
+      <small>{{ selected_model }}</small>
+    </div>
+    <div class="message-text">{{ submitted_prompt }}</div>
+  </section>
+
+  <section class="conversation-message model-message">
+    <div class="message-heading">
+      <strong>{{ generation.model if generation else "DraftGate" }}</strong>
+      {% if generation and generation.duration_label %}<small>{{ generation.duration_label }}</small>{% endif %}
+    </div>
+    {% if generation_error %}
+      <div class="conversation-error" role="alert">{{ generation_error }}</div>
+    {% else %}
+      <div class="model-response-text">{{ generation.response }}</div>
+      {% if generation.was_cut_off %}
+        <div class="conversation-error">The model reached its length limit, so the end is missing.</div>
+      {% endif %}
+      {% if generation.prompt_tokens is not none and generation.response_tokens is not none %}
+        <dl class="response-metrics">
+          <div><dt>Tokens read</dt><dd>{{ "{:,}".format(generation.prompt_tokens) }}</dd></div>
+          <div><dt>Tokens written</dt><dd>{{ "{:,}".format(generation.response_tokens) }}</dd></div>
+        </dl>
+      {% endif %}
+    {% endif %}
+  </section>
+</article>

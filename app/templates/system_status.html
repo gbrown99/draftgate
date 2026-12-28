@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+
+{% block content %}
+  <section class="page-heading">
+    <div>
+      <h1>Status</h1>
+      <p>Whether the models and storage a planning job needs are ready.</p>
+    </div>
+  </section>
+
+  {% include "partials/readiness_panel.html" %}
+{% endblock %}

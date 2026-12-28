@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+
+{% block page_scripts %}
+  <script defer src="{{ url_for('static', path='/js/chat.js') }}"></script>
+{% endblock %}
+
+{% block content %}
+  <section class="page-heading">
+    <div>
+      <h1>Ask a model</h1>
+      <p>Send one prompt to a model on this computer. Nothing here is saved.</p>
+    </div>
+    {% if connection_error %}
+      <span class="connection-chip connection-offline"><span></span>Ollama unavailable</span>
+    {% else %}
+      <span class="connection-chip"><span></span>{{ models|length }} model{{ "s" if models|length != 1 else "" }} installed</span>
+    {% endif %}
+  </section>
+
+  <section class="chat-workspace">
+    <form
+      class="chat-form"
+      action="/chat/generate"
+      method="post"
+      hx-post="/chat/generate"
+      hx-target="#conversation-history"
+      hx-swap="beforeend"
+      hx-indicator="#generation-indicator"
+      hx-disabled-elt="find button"
+      data-chat-form
+    >
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+      <div class="form-field">
+        <label for="model">Model</label>
+        <select id="model" name="model" required{% if not models %} disabled{% endif %}>
+          {% if not models %}
+            <option value="">No models available</option>
+          {% endif %}
+          {% for model in models %}
+            <option value="{{ model.name }}"{% if model.name == selected_model %} selected{% endif %}>
+              {{ model.name }} ({{ model.detail_label }})
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-field">
+        <div class="field-label-row">
+          <label for="prompt">Prompt</label>
+          <small>Up to {{ "{:,}".format(maximum_prompt_characters) }} characters</small>
+        </div>
+        <textarea
+          id="prompt"
+          name="prompt"
+          rows="13"
+          maxlength="{{ maximum_prompt_characters }}"
+          required
+        >{{ submitted_prompt }}</textarea>
+      </div>
+
+      {% if connection_error %}
+        <div class="form-alert" role="alert">{{ connection_error }}</div>
+      {% endif %}
+
+      <div class="generation-actions">
+        <span id="generation-indicator" class="generation-indicator htmx-indicator" role="status">
+          <span aria-hidden="true"></span>Generating…
+        </span>
+        <button class="button button-primary" type="submit"{% if not models %} disabled{% endif %}>
+          Send
+        </button>
+      </div>
+    </form>
+
+    <section class="conversation-panel" aria-labelledby="conversation-title">
+      <div class="conversation-heading">
+        <h2 id="conversation-title">Answers</h2>
+        <small>Cleared when you leave the page</small>
+      </div>
+      <div id="conversation-history" class="conversation-history" aria-live="polite">
+        {%- if generation or (generation_error and not connection_error) -%}
+          {% include "partials/chat_exchange.html" %}
+        {%- endif -%}
+      </div>
+    </section>
+  </section>
+{% endblock %}

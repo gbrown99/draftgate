@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+
+{% block content %}
+  <section class="page-heading">
+    <div>
+      <h1>Configuration</h1>
+      <p>Settings come from environment variables when DraftGate starts, so they can't be changed here.</p>
+    </div>
+    <a class="button button-secondary" href="/admin">Back to administration</a>
+  </section>
+
+  <section class="host-details" aria-labelledby="models-title">
+    <h2 id="models-title">Models</h2>
+    <dl>
+      <div><dt>Planning model</dt><dd>{{ settings.planner_model }}</dd></div>
+      <div><dt>Ollama address</dt><dd>{{ settings.ollama_base_url }}</dd></div>
+      <div><dt>Coding model</dt><dd>{{ settings.coder_model }}</dd></div>
+      <div><dt>Coding model address</dt><dd>{{ settings.coder_base_url or "Not connected" }}</dd></div>
+      <div><dt>Coding model token</dt><dd>{{ "Set" if settings.coder_token else "Not set" }}</dd></div>
+      <div><dt>Largest context window</dt><dd>{{ "{:,}".format(settings.ollama_context_tokens) }} tokens</dd></div>
+      <div><dt>Room for a reply</dt><dd>{{ "{:,}".format(settings.ollama_min_reply_tokens) }} to {{ "{:,}".format(settings.ollama_max_reply_tokens) }} tokens</dd></div>
+    </dl>
+  </section>
+
+  <section class="host-details" aria-labelledby="security-title">
+    <h2 id="security-title">Sign-in</h2>
+    <dl>
+      <div><dt>Session length</dt><dd>{{ settings.session_lifetime_minutes // 60 }} hours</dd></div>
+      <div><dt>Lock after</dt><dd>{{ settings.login_max_attempts }} failed sign-ins, for {{ settings.login_lock_minutes }} minutes</dd></div>
+      <div><dt>Shortest password</dt><dd>{{ settings.minimum_password_length }} characters</dd></div>
+      <div><dt>HTTPS-only cookies</dt><dd>{{ "On" if settings.secure_cookies else "Off" }}</dd></div>
+    </dl>
+  </section>
+
+  <section class="host-details" aria-labelledby="storage-title">
+    <h2 id="storage-title">Storage</h2>
+    <dl>
+      <div><dt>Database</dt><dd>{{ settings.database_path }}</dd></div>
+      <div><dt>Planning jobs</dt><dd>{{ settings.resolved_planning_job_root }}</dd></div>
+      <div><dt>Largest upload</dt><dd>{{ settings.planning_upload_max_bytes // (1024 * 1024) }} MiB</dd></div>
+      <div><dt>Largest unpacked repository</dt><dd>{{ settings.planning_extract_max_bytes // (1024 * 1024) }} MiB</dd></div>
+      <div><dt>Largest patch</dt><dd>{{ settings.planning_patch_max_bytes // 1024 }} KiB</dd></div>
+    </dl>
+  </section>
+{% endblock %}

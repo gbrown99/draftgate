@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+
+{% block content %}
+  <section class="page-heading">
+    <div>
+      <h1>Audit log</h1>
+      <p>Sign-ins, account changes and planning decisions. This page shows the newest 200.</p>
+    </div>
+    <a class="button button-secondary" href="/admin">Back to administration</a>
+  </section>
+
+  <div class="table-panel">
+    <table>
+      <thead>
+        <tr><th>Time (UTC)</th><th>Event</th><th>Account</th><th>About</th><th>Address</th></tr>
+      </thead>
+      <tbody>
+        {% for event in events %}
+          <tr>
+            <td>{{ event.created_at.strftime("%Y-%m-%d %H:%M:%S") }}</td>
+            <td>{{ event.label }}</td>
+            <td>{{ event.username or "Unknown" }}</td>
+            <td>{{ event.subject or "" }}</td>
+            <td>{{ event.client_ip or "This computer" }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endblock %}

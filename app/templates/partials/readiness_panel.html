@@ -1,0 +1,29 @@
+<section id="readiness-panel" class="status-panel" aria-live="polite">
+  <div class="status-list">
+    {% for service in services %}
+      <article class="status-row">
+        <span class="status-dot status-dot-{{ service.tone }}" aria-hidden="true"></span>
+        <div>
+          <h2>{{ service.name }}</h2>
+          <p>{{ service.detail }}</p>
+        </div>
+        <span class="chip state-{{ service.tone }}">{{ service.state }}</span>
+      </article>
+    {% endfor %}
+  </div>
+
+  <div class="status-footer">
+    <p>Checked {{ checked_at.strftime("%Y-%m-%d at %H:%M:%S UTC") }}</p>
+    <button
+      class="button button-secondary refresh-button"
+      type="button"
+      hx-get="/partials/readiness"
+      hx-target="#readiness-panel"
+      hx-swap="outerHTML"
+      hx-disabled-elt="this"
+    >
+      <span class="refresh-icon" aria-hidden="true">↻</span>
+      Check again
+    </button>
+  </div>
+</section>

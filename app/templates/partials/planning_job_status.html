@@ -1,0 +1,235 @@
+<section
+  id="job-status"
+  class="job-workspace"
+  {% if job.is_active %}
+    hx-get="/planning/jobs/{{ job.id }}/status"
+    hx-trigger="every 3s"
+    hx-swap="outerHTML"
+  {% endif %}
+>
+  <div class="job-status-strip">
+    <div>
+      <span class="status-dot {{ 'status-dot-ready' if job.status == 'complete' else 'status-dot-next' if job.error_message else 'status-dot-planned' }}" aria-hidden="true"></span>
+      <strong role="status">{{ job.status_label }}{% if job.is_active %}…{% endif %}</strong>
+    </div>
+    <small>Updated {{ job.updated_at.strftime("%Y-%m-%d %H:%M UTC") }}</small>
+  </div>
+
+  <ol class="job-progress" aria-label="Progress">
+    {% for step in workflow_steps %}
+      <li class="step-{{ step.state }}"{% if step.state == "current" %} aria-current="step"{% endif %}><span>{{ "✓" if step.state == "complete" else loop.index }}</span><small>{{ step.label }}</small></li>
+    {% endfor %}
+  </ol>
+
+  {% if form_error %}<div class="form-alert" role="alert">{{ form_error }}</div>{% endif %}
+  {% if job.error_message %}
+    <div class="job-problem" role="alert">
+      <p>{{ job.error_message }}</p>
+      {% if job.status in ["planning_unavailable", "review_unavailable"] or (job.status == "awaiting_coder_analysis" and coder_connected) %}
+        <form action="/planning/jobs/{{ job.id }}/retry" method="post">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <button class="button button-secondary" type="submit">Try again</button>
+        </form>
+      {% endif %}
+    </div>
+  {% endif %}
+
+  {% if job.status == "complete" %}
+    <section class="panel" aria-labelledby="patch-title">
+      <div class="panel-heading">
+        <h2 id="patch-title">Your patch is ready</h2>
+        <div class="panel-actions">
+          <button class="button button-secondary" type="button" data-copy-target="patch-text">Copy</button>
+          <a class="button button-primary" href="/planning/jobs/{{ job.id }}/patch">Download .patch</a>
+        </div>
+      </div>
+      <p class="copy-status" data-copy-status aria-live="polite"></p>
+      <pre id="patch-text" class="document patch-text">{{ patch_text }}</pre>
+    </section>
+  {% endif %}
+
+  <section class="panel" aria-labelledby="request-title">
+    <h2 id="request-title">Your request</h2>
+    <p class="request-text">{{ job.issue_text }}</p>
+    {% if job.constraints_text %}<h3>Constraints</h3><p class="request-text">{{ job.constraints_text }}</p>{% endif %}
+    {% if job.repository_sha256 %}
+      <dl class="repository-facts">
+        <div><dt>Repository</dt><dd>{{ job.repository_filename }}</dd></div>
+        <div><dt>Files</dt><dd>{{ "{:,}".format(job.file_count) }}</dd></div>
+        <div><dt>Size</dt><dd>{{ repository_size }}</dd></div>
+        <div><dt>Shown to the models</dt><dd>{{ "{:,}".format(job.context_characters) }} characters</dd></div>
+        <div><dt>SHA-256</dt><dd title="{{ job.repository_sha256 }}">{{ job.repository_sha256[:12] }}…</dd></div>
+      </dl>
+    {% endif %}
+  </section>
+
+  {% if job.initial_plan %}
+    <details class="panel"{% if not job.revised_plan %} open{% endif %}>
+      <summary><h2>First plan</h2><span class="chip">{{ planner_model }}</span></summary>
+      <pre class="document">{{ job.initial_plan }}</pre>
+    </details>
+  {% endif %}
+
+  {% if job.status == "awaiting_coder_analysis" %}
+    <section class="panel action-panel" aria-labelledby="analysis-form-title">
+      <div class="panel-heading">
+        <h2 id="analysis-form-title">Add the code analysis</h2>
+        <a class="button button-secondary" href="/planning/jobs/{{ job.id }}/coder-prompt">Download the prompt</a>
+      </div>
+      <p>
+        {% if coder_connected %}
+          You can also do this step by hand.
+        {% else %}
+          No coding model is connected, so this step is yours.
+        {% endif %}
+        Give the prompt to {{ coder_model }} or another coding model, then paste the JSON it replies with.
+      </p>
+      <form class="stacked-form" action="/planning/jobs/{{ job.id }}/coder-analysis" method="post">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <label for="analysis-json">The model's JSON reply</label>
+        <textarea id="analysis-json" name="analysis_json" rows="16" required placeholder="{{ coder_analysis_example }}"></textarea>
+        <button class="button button-primary" type="submit">Check it and revise the plan</button>
+      </form>
+    </section>
+  {% endif %}
+
+  {% if job.coder_analysis %}
+    <details class="panel"{% if job.status == "awaiting_approval" %} open{% endif %}>
+      <summary>
+        <h2>Code analysis</h2>
+        {% if missing_references %}
+          <span class="chip chip-warning">{{ missing_references|length }} reference{{ "s" if missing_references|length != 1 else "" }} not found</span>
+        {% else %}
+          <span class="chip chip-good">Every reference checked</span>
+        {% endif %}
+      </summary>
+      <p class="request-text">{{ job.coder_analysis.summary }}</p>
+      {% if missing_references %}
+        <div class="warning-list">
+          <strong>The model cited these, but they aren't in the repository:</strong>
+          <ul>{% for reference in missing_references %}<li><code>{{ reference }}</code></li>{% endfor %}</ul>
+        </div>
+      {% endif %}
+      <div class="analysis-grid">
+        <div><h3>Files to change</h3><ul>{% for item in job.coder_analysis.affected_files %}<li><code>{{ item.path }}</code> {{ item.reason }}<small>{{ item.references|join(", ") }}</small></li>{% else %}<li>None listed</li>{% endfor %}</ul></div>
+        <div><h3>Code to know about</h3><ul>{% for item in job.coder_analysis.important_symbols %}<li><code>{{ item.name }}</code> {{ item.reason }}<small>{{ item.references|join(", ") }}</small></li>{% else %}<li>None listed</li>{% endfor %}</ul></div>
+        {% for title, items in [
+          ("Don't break", job.coder_analysis.architectural_constraints),
+          ("Risks", job.coder_analysis.risks),
+          ("Tests", job.coder_analysis.tests),
+          ("Questions", job.coder_analysis.questions),
+        ] %}
+          <div><h3>{{ title }}</h3><ul>{% for item in items %}<li>{{ item }}</li>{% else %}<li>None listed</li>{% endfor %}</ul></div>
+        {% endfor %}
+      </div>
+    </details>
+  {% endif %}
+
+  {% if job.revised_plan %}
+    <details class="panel"{% if job.status != "complete" %} open{% endif %}>
+      <summary><h2>Revised plan</h2><span class="chip">{{ planner_model }}</span></summary>
+      <pre class="document">{{ job.revised_plan }}</pre>
+    </details>
+  {% endif %}
+
+  {% if job.status == "awaiting_approval" %}
+    <section class="panel action-panel" aria-labelledby="approval-title">
+      <h2 id="approval-title">Approve this plan?</h2>
+      <p>Nothing gets written until you do.</p>
+      <form class="stacked-form" action="/planning/jobs/{{ job.id }}/approval" method="post">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <label for="approval-note">Notes, or what to change</label>
+        <textarea id="approval-note" name="note" rows="4"></textarea>
+        <label class="confirmation"><input type="checkbox" name="confirmed" value="yes"> I read the revised plan.</label>
+        <div class="panel-actions">
+          <button class="button button-secondary" type="submit" name="action" value="request_changes">Send it back</button>
+          <button class="button button-primary" type="submit" name="action" value="approve">Approve</button>
+        </div>
+      </form>
+    </section>
+  {% endif %}
+
+  {% if job.status in ["approved", "validation_failed", "review_blocked"] %}
+    <section class="panel action-panel" aria-labelledby="patch-form-title">
+      <h2 id="patch-form-title">Hand in the patch</h2>
+      <p>Write the change however you like, run the tests somewhere isolated such as a container, and hand in both results.</p>
+      <form class="stacked-form" action="/planning/jobs/{{ job.id }}/implementation" method="post" enctype="multipart/form-data">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <label for="patch-file">Patch file <span class="optional-label">or paste it below</span></label>
+        <input id="patch-file" name="patch_file" type="file" accept=".patch,.diff,text/x-diff,text/plain">
+        <label for="patch-text-input">Patch text from <code>git diff</code></label>
+        <textarea id="patch-text-input" name="patch_text" rows="10" placeholder="diff --git a/... b/..."></textarea>
+        <label for="validation-json">Test results as JSON</label>
+        <textarea id="validation-json" name="validation_json" rows="12" required placeholder="{{ validation_report_example }}"></textarea>
+        <button class="button button-primary" type="submit">Check and review</button>
+      </form>
+    </section>
+  {% endif %}
+
+  {% if job.validation %}
+    <details class="panel"{% if job.status == "validation_failed" %} open{% endif %}>
+      <summary><h2>Test results</h2><span class="chip {{ 'chip-good' if job.validation.passed else 'chip-warning' }}">{{ "Passed" if job.validation.passed else "Failed" }}</span></summary>
+      <ul class="check-results">
+        {% for command in job.validation.commands %}
+          <li><code>{{ command.command }}</code><span>Exit code {{ command.exit_code }}</span><p>{{ command.summary }}</p></li>
+        {% endfor %}
+      </ul>
+      <p class="panel-note">{{ "Ran in an isolated runner." if job.validation.isolated_runner else "Did not run in an isolated runner." }}</p>
+    </details>
+  {% endif %}
+
+  {% if job.final_review %}
+    <details class="panel" open>
+      <summary><h2>Final review</h2><span class="chip {{ 'chip-good' if job.status == 'complete' else 'chip-warning' }}">{{ "Approved" if job.status == "complete" else "Blocked" }}</span></summary>
+      <p class="request-text">{{ job.final_review.summary }}</p>
+      {% if job.status != "complete" and job.final_review.required_actions %}
+        <div class="warning-list">
+          <strong>What has to be fixed:</strong>
+          <ul>{% for action in job.final_review.required_actions %}<li>{{ action }}</li>{% endfor %}</ul>
+        </div>
+      {% endif %}
+      {% if job.final_review.extras_kept_by %}
+        <p class="panel-note">{{ job.final_review.extras_kept_by }} read the changes marked Unrelated and kept them.</p>
+      {% elif job.status == "review_blocked" and job.final_review.only_extras %}
+        <form class="stacked-form" action="/planning/jobs/{{ job.id }}/extras" method="post">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <p>The review found nothing else serious. If the changes marked Unrelated belong in it after all, you can keep them.</p>
+          <label class="confirmation"><input type="checkbox" name="confirmed" value="yes"> I read the changes marked Unrelated.</label>
+          <button class="button button-secondary" type="submit">Keep them and approve the patch</button>
+        </form>
+      {% endif %}
+      <ul class="check-results">
+        {% for finding in job.final_review.findings %}
+          <li><code>{{ finding.file }}</code><span>{{ finding.severity }}</span><p>{{ finding.evidence }}</p><p>{{ finding.recommendation }}</p></li>
+        {% endfor %}
+      </ul>
+      {% if job.final_review.changes %}
+        {% set marked = ["unrelated", "unanswered"] %}
+        {% set changes = job.final_review.changes %}
+        <h3>Every change in the patch</h3>
+        <ul class="check-results">
+          {% for change in changes|selectattr("purpose", "in", marked)|list + changes|rejectattr("purpose", "in", marked)|list %}
+            <li>
+              <div>Change {{ change.number }}: <code>{{ change.file }}{% if change.line %}:{{ change.line }}{% endif %}</code></div>
+              {% if change.purpose in marked %}
+                <strong class="chip chip-warning">{{ "Unrelated" if change.purpose == "unrelated" else "No answer" }}</strong>
+              {% else %}
+                <span>{{ change.purpose|capitalize }}</span>
+              {% endif %}
+              <pre class="document change-code">{{ change.code }}</pre>
+              <p>{{ change.reason }}</p>
+            </li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+    </details>
+  {% endif %}
+
+  {% if not job.is_active %}
+    <form class="delete-form" action="/planning/jobs/{{ job.id }}/delete" method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <p>DraftGate keeps this job and its copy of the repository until you delete them.</p>
+      <button class="text-button" type="submit" data-confirm="Delete this job and its copy of the repository?">Delete job</button>
+    </form>
+  {% endif %}
+</section>

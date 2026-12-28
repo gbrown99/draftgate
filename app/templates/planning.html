@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+
+{% block content %}
+  <section class="page-heading">
+    <div>
+      <h1>Planning jobs</h1>
+      <p>Upload a copy of a repository and describe what you want changed.</p>
+    </div>
+  </section>
+
+  <section class="planning-launch-grid">
+    <form class="panel intake-form" action="/planning/jobs" method="post" enctype="multipart/form-data">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <h2>New job</h2>
+
+      {% if form_error %}<div class="form-alert" role="alert">{{ form_error }}</div>{% endif %}
+
+      <div class="form-field">
+        <div class="field-label-row">
+          <label for="repository">Repository ZIP</label>
+          <small>Up to {{ upload_limit }}</small>
+        </div>
+        <input id="repository" name="repository" type="file" accept=".zip,application/zip" required>
+        <small class="field-help">GitHub's "Download ZIP" works. An upload with a .env file, a private key or an access token in it is refused.</small>
+      </div>
+
+      <div class="form-field">
+        <div class="field-label-row">
+          <label for="issue">Issue or feature</label>
+          <small>Up to {{ "{:,}".format(issue_limit) }} characters</small>
+        </div>
+        <textarea id="issue" name="issue" rows="8" maxlength="{{ issue_limit }}" required placeholder="What happens now, what should happen, and how you'll know it works.">{{ issue }}</textarea>
+      </div>
+
+      <div class="form-field">
+        <label for="constraints">Constraints <span class="optional-label">Optional</span></label>
+        <textarea id="constraints" name="constraints" rows="4" maxlength="{{ issue_limit }}" placeholder="Files to leave alone, versions to support, tests that have to pass.">{{ constraints }}</textarea>
+      </div>
+
+      <button class="button button-primary" type="submit">Upload and plan</button>
+    </form>
+
+    <aside class="panel" aria-labelledby="roles-title">
+      <h2 id="roles-title">Who does what</h2>
+      <ol class="numbered-list">
+        <li><span>1</span><div><strong>{{ planner_model }}</strong><small>Reads the file list, README, dependencies and the files that match the issue, then writes a first plan.</small></div></li>
+        <li>
+          <span>2</span>
+          <div>
+            <strong>{{ coder_model }}</strong>
+            <small>
+              Reads the same files separately and lists what the change would touch. DraftGate checks that every file and line it cites exists.
+              {% if not coder_connected %}No coding model is connected, so you run this step yourself.{% endif %}
+            </small>
+          </div>
+        </li>
+        <li><span>3</span><div><strong>You</strong><small>Read the revised plan and approve it, or send it back with notes.</small></div></li>
+        <li><span>4</span><div><strong>The last check</strong><small>A patch needs passing tests, no secrets and no unsafe paths. Then {{ planner_model }} reviews every line before it can be downloaded.</small></div></li>
+      </ol>
+    </aside>
+  </section>
+
+  <section class="job-history" aria-labelledby="history-title">
+    <div class="section-heading">
+      <h2 id="history-title">{{ "All jobs" if current_user.is_admin else "Your jobs" }}</h2>
+    </div>
+    {% include "partials/job_list.html" %}
+  </section>
+{% endblock %}

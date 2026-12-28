@@ -1,0 +1,18 @@
+{% if jobs %}
+  <div class="job-list">
+    {% for job in jobs %}
+      <a href="/planning/jobs/{{ job.id }}">
+        <div>
+          <strong>{{ job.issue_text|truncate(100) }}</strong>
+          <small>{{ job.repository_filename }} · {{ job.created_at.strftime("%Y-%m-%d") }}</small>
+        </div>
+        <span class="chip job-status-{{ job.status }}">{{ job.status_label }}</span>
+      </a>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="empty-state">
+    <strong>No jobs yet</strong>
+    <p>Planning jobs show up here once you start one.</p>
+  </div>
+{% endif %}

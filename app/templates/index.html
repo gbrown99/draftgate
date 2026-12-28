@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+
+{% block content %}
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="hero-copy">
+      <p class="eyebrow"><span></span>Local models, your approval</p>
+      <h1 id="hero-title">Plan the work.<br><em>Keep control.</em></h1>
+      <p class="hero-summary">
+        Upload a repository and describe a change. Two local models turn it into a
+        plan, and no code gets written until you've read the plan and approved it.
+      </p>
+      <div class="hero-actions">
+        <a class="button button-primary" href="/planning">Start a planning job <span aria-hidden="true">→</span></a>
+        <a class="button button-secondary" href="/status">Check status</a>
+      </div>
+    </div>
+
+    <aside class="workflow-card" aria-labelledby="workflow-title">
+      <h2 id="workflow-title">How a job works</h2>
+      <ol class="workflow-list">
+        <li>
+          <span class="step-number">1</span>
+          <div><strong>Upload</strong><small>A ZIP of the repository and what you want changed</small></div>
+        </li>
+        <li>
+          <span class="step-number">2</span>
+          <div><strong>Plan</strong><small>{{ planner_model }} writes a first plan from the files that matter</small></div>
+        </li>
+        <li>
+          <span class="step-number">3</span>
+          <div><strong>Check</strong><small>{{ coder_model }} reads the code, and the plan is revised</small></div>
+        </li>
+        <li>
+          <span class="step-number">4</span>
+          <div><strong>Approve</strong><small>You accept the plan, or send it back with notes</small></div>
+        </li>
+        <li>
+          <span class="step-number">5</span>
+          <div><strong>Patch</strong><small>Test results, a secret scan and a review of every line before you can download it</small></div>
+        </li>
+      </ol>
+    </aside>
+  </section>
+
+  <section class="job-history" aria-labelledby="recent-title">
+    <div class="section-heading">
+      <h2 id="recent-title">Your recent jobs</h2>
+      <a href="/planning">See all jobs</a>
+    </div>
+    {% include "partials/job_list.html" %}
+  </section>
+{% endblock %}

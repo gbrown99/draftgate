@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+
+{% block content %}
+  <section class="page-heading">
+    <div>
+      <h1>Administration</h1>
+      <p>The computer DraftGate runs on, and who can use it.</p>
+    </div>
+    <div class="admin-actions">
+      <a class="button button-primary" href="/admin/users">Accounts</a>
+      <a class="button button-secondary" href="/admin/audit">Audit log</a>
+      <a class="button button-secondary" href="/admin/configuration">Configuration</a>
+    </div>
+  </section>
+
+  <section class="admin-summary" aria-label="Summary">
+    <article>
+      <span>Accounts</span>
+      <strong>{{ user_count }}</strong>
+      <small>Turned on</small>
+    </article>
+    <article>
+      <span>Sessions</span>
+      <strong>{{ session_count }}</strong>
+      <small>Signed in now</small>
+    </article>
+    <article>
+      <span>Host</span>
+      <strong class="text-value">{{ statistics.hostname }}</strong>
+      <small>Up for {{ statistics.uptime }}</small>
+    </article>
+  </section>
+
+  {% include "admin/partials/host_resources.html" %}
+{% endblock %}

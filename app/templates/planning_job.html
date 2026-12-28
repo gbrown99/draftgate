@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+
+{% block page_scripts %}
+  <script defer src="{{ url_for('static', path='/js/planning.js') }}"></script>
+{% endblock %}
+
+{% block content %}
+  <section class="page-heading job-heading">
+    <div>
+      <p class="eyebrow"><span></span>Job {{ job.id[:8] }}</p>
+      <h1>{{ job.issue_text|truncate(65) }}</h1>
+    </div>
+  </section>
+
+  {% include "partials/planning_job_status.html" %}
+{% endblock %}

@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+
+{% block content %}
+  <section class="page-heading">
+    <div>
+      <h1>Accounts</h1>
+      <p>Only administrators can add people. There is no public sign-up.</p>
+    </div>
+    <a class="button button-secondary" href="/admin">Back to administration</a>
+  </section>
+
+  {% if notice %}
+    <div class="success-banner" role="status">{{ notice }}</div>
+  {% endif %}
+
+  <div class="user-management-grid">
+    <section class="admin-card" aria-labelledby="create-user-title">
+      <h2 id="create-user-title">Add someone</h2>
+      <p>They can use everything except these administrator pages, and can change this password themselves.</p>
+
+      {% if errors %}
+        <div class="form-alert" role="alert">
+          <strong>The account was not created:</strong>
+          <ul>
+            {% for error in errors %}<li>{{ error }}</li>{% endfor %}
+          </ul>
+        </div>
+      {% endif %}
+
+      <form class="auth-form" action="/admin/users" method="post">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+        <label for="username">Username</label>
+        <input
+          id="username"
+          name="username"
+          type="text"
+          value="{{ form_username }}"
+          autocomplete="off"
+          minlength="3"
+          maxlength="32"
+          required
+        >
+        <small>Letters, numbers, periods, underscores, and hyphens.</small>
+
+        <label for="password">First password</label>
+        <input
+          id="password"
+          name="password"
+          type="password"
+          autocomplete="new-password"
+          minlength="{{ minimum_password_length }}"
+          maxlength="128"
+          required
+        >
+        <small>At least {{ minimum_password_length }} characters. A few random words work well.</small>
+
+        <label for="password-confirmation">Confirm password</label>
+        <input
+          id="password-confirmation"
+          name="password_confirmation"
+          type="password"
+          autocomplete="new-password"
+          minlength="{{ minimum_password_length }}"
+          maxlength="128"
+          required
+        >
+
+        <button class="button button-primary" type="submit">Create account</button>
+      </form>
+    </section>
+
+    <section class="admin-card" aria-labelledby="account-list-title">
+      <h2 id="account-list-title">Everyone</h2>
+      <div class="account-list">
+        {% for user in users %}
+          <article>
+            <span class="account-avatar" aria-hidden="true">{{ user.username[:1]|upper }}</span>
+            <div>
+              <strong>{{ user.username }}</strong>
+              <small>{{ "Administrator" if user.is_admin else "Standard user" }}, added {{ user.created_at.strftime("%Y-%m-%d") }}</small>
+            </div>
+            {% if not user.is_active %}<span class="chip chip-warning">Turned off</span>{% endif %}
+            {% if user.id != current_user.id %}
+              <form action="/admin/users/{{ user.id }}/active" method="post">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <input type="hidden" name="active" value="{{ 'false' if user.is_active else 'true' }}">
+                <button class="text-button" type="submit" aria-label="Turn {{ 'off' if user.is_active else 'on' }} {{ user.username }}">Turn {{ "off" if user.is_active else "on" }}</button>
+              </form>
+            {% endif %}
+          </article>
+        {% endfor %}
+      </div>
+    </section>
+  </div>
+{% endblock %}

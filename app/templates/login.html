@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Sign in to DraftGate.">
+    <title>Sign in · DraftGate</title>
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', path='/icon.svg') }}">
+    <link rel="stylesheet" href="{{ url_for('static', path='/css/app.css') }}">
+  </head>
+  <body class="login-body">
+    <main class="login-layout">
+      <section class="login-introduction" aria-labelledby="login-title">
+        <div class="login-brand">
+          <span class="brand-mark" aria-hidden="true">DG</span>
+          <strong>DraftGate</strong>
+        </div>
+        <h1 id="login-title">Plan first, then patch.</h1>
+        <p>
+          Two local models plan a code change against your repository. You approve the
+          plan before any code gets written.
+        </p>
+        <ul class="login-principles">
+          <li><span aria-hidden="true"></span>Stays on your network</li>
+          <li><span aria-hidden="true"></span>Never runs uploaded code</li>
+          <li><span aria-hidden="true"></span>Nothing moves without you</li>
+        </ul>
+      </section>
+
+      <section class="login-card" aria-labelledby="form-title">
+        <h2 id="form-title">Sign in</h2>
+        <p>Use the account your administrator gave you.</p>
+
+        {% if error %}
+          <div class="form-alert" role="alert">{{ error }}</div>
+        {% endif %}
+
+        {% if needs_first_admin %}
+          <div class="bootstrap-notice" role="status">
+            There are no accounts yet. Stop the server and run
+            <code>python -m app.cli create-admin</code> to make the first one.
+          </div>
+        {% endif %}
+
+        <form class="auth-form" action="/login" method="post">
+          <input type="hidden" name="login_csrf_token" value="{{ login_csrf_token }}">
+          <input type="hidden" name="next_path" value="{{ next_path }}">
+
+          <label for="username">Username</label>
+          <input
+            id="username"
+            name="username"
+            type="text"
+            autocomplete="username"
+            maxlength="32"
+            required
+            autofocus
+          >
+
+          <label for="password">Password</label>
+          <input
+            id="password"
+            name="password"
+            type="password"
+            autocomplete="current-password"
+            maxlength="128"
+            required
+          >
+
+          <button class="button button-primary" type="submit">Sign in</button>
+        </form>
+      </section>
+    </main>
+  </body>
+</html>
